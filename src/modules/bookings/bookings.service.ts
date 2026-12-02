@@ -59,7 +59,53 @@ const getMyBookings = async (userId: number) => {
     return result.rows
 }
 
+const cancelBooking = async (id: number, userId: number) => {
+    const bookingResult = await pool.query(`
+        select b.*, e.date as event_date from bookings b
+        join events e on e.id = b.event_id where b.id = $1`, [id])
+    const booking = bookingResult.rows[0]
+
+    if (!booking) {
+        throw new AppError("Booking Not Found", 404)
+    }
+    if (booking.attendee_id !== userId) {
+        throw new AppError("Forbidden", 403)
+    }
+    if (booking.status === "cancelled") {
+        throw new AppError("Booking is already cancelled", 409)
+    }
+    if (new Date(booking.event_date) < new Date()) {
+        throw new AppError("Event has already started, booking cannot be cancelled", 400)
+    }
+
+    const client = await pool.connect()
+    try {
+        await client.query("BEGIN")
+
+        const result = await client.query(`
+            update bookings set status = 'cancelled', updated_at = now()
+            where id = $1 and status = 'confirmed' returning *`, [id])
+
+        if (result.rows.length === 0) {
+            throw new AppError("Booking is already cancelled", 409)
+        }
+
+        await client.query(`
+            update events set available_seats = available_seats + $1, updated_at = now()
+            where id = $2`, [booking.tickets_booked, booking.event_id])
+
+        await client.query("COMMIT")
+        return result.rows[0]
+    } catch (error) {
+        await client.query("ROLLBACK")
+        throw error
+    } finally {
+        client.release()
+    }
+}
+
 export const bookingService = {
     createBooking,
-    getMyBookings
+    getMyBookings,
+    cancelBooking
 }

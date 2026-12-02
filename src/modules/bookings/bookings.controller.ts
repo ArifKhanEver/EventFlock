@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { sendResponse } from "../../utils/sendResponse";
 import { bookingService } from "./bookings.service";
 import { createBookingSchema } from "./bookings.validation";
+import { AppError } from "../../utils/AppError";
 
 const createBookings = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -46,7 +47,28 @@ const getMyBookings = async (req: Request, res: Response, next: NextFunction) =>
     }
 }
 
+const cancelBooking = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const id = Number(req.params.id)
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            throw new AppError("Invalid Booking id", 400)
+        }
+
+        const result = await bookingService.cancelBooking(id, req.user!.id)
+
+        sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Booking cancelled successfully",
+            data: result
+        })
+    } catch (error) {
+        next(error)
+    }
+}
+
 export const bookingsController = {
     createBookings,
-    getMyBookings
+    getMyBookings,
+    cancelBooking
 }
