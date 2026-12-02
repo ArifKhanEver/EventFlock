@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { sendResponse } from "../../utils/sendResponse";
 import { eventsService } from "./events.service";
-import { createEventSchema, updateEventSchema } from "./events.validation";
+import { createEventSchema } from "./events.validation";
 import { AppError } from "../../utils/AppError";
 
 const createEvent = async (req: Request, res: Response, next: NextFunction) => {
@@ -73,70 +73,8 @@ const fetchSingleEvent = async (req: Request, res: Response, next: NextFunction)
     }
 }
 
-const updateEvent = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        const id = Number(req.params.id)
-        if(!Number.isInteger(id) || id <= 0 || id > 2147483647){
-            throw new AppError("Invalid Event id", 400)
-        }
-
-        const validData = updateEventSchema.safeParse(req.body)
-        if (!validData.success) {
-            return sendResponse(res, {
-                statusCode: 400,
-                success:false,
-                message: "Validation Error",
-                errors: validData.error.issues.map(issue => ({
-                    field: issue.path.join("."),
-                    message: issue.message
-                }))
-            })
-        }
-
-        const result = await eventsService.updateEvent(id, req.user!.id, validData.data);
-
-        if(result.rows.length === 0){
-            throw new AppError("Event Not Found", 404)
-        }
-        sendResponse(res, {
-            statusCode: 200,
-            success: true,
-            message: "Event updated successfully",
-            data: result.rows[0]
-        })
-
-    } catch (error) {
-        next(error)
-    }
-}
-
-const deleteEvent = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        const id = Number(req.params.id)
-        if(!Number.isInteger(id) || id <= 0 || id > 2147483647){
-            throw new AppError("Invalid Event id", 400)
-        }
-
-        const result = await eventsService.deleteEvent(id, req.user!.id);
-
-        sendResponse(res, {
-            statusCode: 200,
-            success: true,
-            message: "Event deleted successfully",
-            data: null
-        })
-
-    } catch (error) {
-        next(error)
-    }
-}
-
-
-
 export const eventsController = {
     createEvent,
     fetchEvents,
-    fetchSingleEvent,
-    updateEvent,
-    deleteEvent
+    fetchSingleEvent
 }
