@@ -2,7 +2,7 @@
 
 Event and ticket booking backend built with Express, TypeScript and PostgreSQL.
 
-- **Live URL:** `https://event-flock.vercel.app/`
+- **Live URL:** `https://eventflock.vercel.app`
 
 ## Setup
 
