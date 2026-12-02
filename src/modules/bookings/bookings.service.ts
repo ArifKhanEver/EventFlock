@@ -49,6 +49,17 @@ const createBooking = async (payload: CreateBookingPayload, userId: number) => {
     }
 }
 
+const getMyBookings = async (userId: number) => {
+    const result = await pool.query(`
+        select b.id, b.tickets_booked, b.total_price, b.status, b.created_at,
+        json_build_object('id', e.id, 'title', e.title, 'date', e.date, 'location', e.location) as event
+        from bookings b join events e on e.id = b.event_id
+        where b.attendee_id = $1
+        order by b.created_at desc`, [userId])
+    return result.rows
+}
+
 export const bookingService = {
-    createBooking
+    createBooking,
+    getMyBookings
 }

@@ -5,5 +5,6 @@ import { bookingsController } from "./bookings.controller";
 const route = Router();
 
 route.post("/", auth, bookingsController.createBookings);
+route.get("/", auth, bookingsController.getMyBookings);
 
 export const bookingsRouter = route;
